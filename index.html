@@ -62,7 +62,7 @@ const E=(t,at)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',t
 let cur=0,auto=true,clock=0;
 function pick(i){cur=i;clock=0;$('h').textContent=an[i].n;
 an.forEach((x,j)=>{const col=j===i?'#ffd166':'#7fd4ff';x.line.setAttribute('stroke',col);x.line.setAttribute('stroke-width',j===i?2.5:1);x.dot.setAttribute('fill',col);x.dot.setAttribute('r',j===i?6:3);x.tx.setAttribute('fill',j===i?'#ffd166':'#fff');$('l').children[j].firstChild.setAttribute('aria-pressed',j===i)})}
-an.forEach((x,i)=>{x.line=E('polyline',{fill:'none',stroke:'#7fd4ff','stroke-width':1});x.dot=E('circle',{r:3,fill:'#7fd4ff'});x.tx=E('text',{fill:'#ffffff'});x.tx.textContent=(i+1)+'. '+x.n});
+an.forEach((x,i)=>{x.line=E('polyline',{fill:'none',stroke:'#7fd4ff','stroke-width':1});x.dot=E('circle',{r:3,fill:'#7fd4ff'});x.tx=E('text',{fill:'#ffffff',stroke:'#0b1b3a','stroke-width':3,'paint-order':'stroke'});x.tx.textContent=(i+1)+'. '+x.n});
 pick(0);
 let on=!(document.documentElement.hasAttribute('data-reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches),ang=0,drag=null,W=600;
 const lab=()=>p.textContent=on?'Pause':'Play';lab();
@@ -73,16 +73,23 @@ e.oninput=explode;explode();
 v.onpointerdown=x=>{drag=x.clientX;v.setPointerCapture(x.pointerId)};
 v.onpointermove=x=>{if(drag!==null){ang+=(x.clientX-drag)*.01;drag=x.clientX}};
 v.onpointerup=v.onpointercancel=()=>drag=null;
-function size(){W=v.clientWidth;R.setSize(W,600);C.aspect=W/600;C.position.z=Math.max(32,(W<500?32:44)/C.aspect);C.updateProjectionMatrix()}
+function size(){W=v.clientWidth;R.setSize(W,600);C.aspect=W/600;C.position.z=Math.max(32,(W<500?40:44)/C.aspect);C.updateProjectionMatrix()}
 size();new ResizeObserver(size).observe(v);
 const V=new T.Vector3();
 function labels(){S.updateMatrixWorld();C.updateMatrixWorld();
 an.forEach(x=>{x.o.getWorldPosition(V).project(C);x.x=(V.x+1)*W/2;x.y=(1-V.y)*300});
 const sorted=[...an].sort((a,b)=>a.x-b.x);
 [sorted.slice(0,5),sorted.slice(5)].forEach((col,side)=>col.sort((a,b)=>a.y-b.y).forEach((x,j)=>{
-const y=60+j*120,narrow=W<500,tx=side?W-8:8,len=narrow?18:125,end=side?W-len-12:len+12;
-x.tx.textContent=narrow?an.indexOf(x)+1:(an.indexOf(x)+1)+'. '+x.n;
-x.tx.setAttribute('x',tx);x.tx.setAttribute('y',y+4);x.tx.setAttribute('text-anchor',side?'end':'start');
+const y=60+j*120,narrow=W<500,tx=side?W-6:6,key=W+'-'+side;
+if(x.key!==key){x.key=key;
+const words=((an.indexOf(x)+1)+'. '+x.n).split(' '),rows=[];
+words.forEach(t=>{const last=rows.length-1;if(last>=0&&(!narrow||(rows[last]+' '+t).length<=13))rows[last]+=' '+t;else rows.push(t)});
+x.rows=rows.length;x.tx.textContent='';x.tx.style.fontSize=narrow?'11px':'12px';
+x.tx.setAttribute('text-anchor',side?'end':'start');
+rows.forEach((r,n)=>{const span=document.createElementNS('http://www.w3.org/2000/svg','tspan');span.setAttribute('x',tx);if(n)span.setAttribute('dy',13);span.textContent=r;x.tx.appendChild(span)});
+x.len=x.tx.getBBox().width}
+const end=side?tx-x.len-5:tx+x.len+5;
+x.tx.setAttribute('y',y+4-(x.rows-1)*6.5);
 x.line.setAttribute('points',`${end},${y} ${x.x},${x.y}`);x.dot.setAttribute('cx',x.x);x.dot.setAttribute('cy',x.y)}))}
 let last=0;
 function loop(t){const d=Math.min(t-last,50);last=t;if(on&&auto){clock+=d;if(clock>6000)pick((cur+1)%10)}if(on&&drag===null)ang+=d*.0003;G.rotation.y=ang;R.render(S,C);labels();requestAnimationFrame(loop)}
